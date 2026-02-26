@@ -8,7 +8,9 @@
 
 ## 1. 概述
 
-在线 Word 编辑器（`WordEditorComponent`）是一款面向 Web 应用的富文本文档编辑组件，以 **Word 桌面端操作体验** 为设计目标，在标准富文本编辑能力之上，深度集成了**溯源追踪、关键词/实体高亮、多用户实时协作、段落智能管理**等业务扩展能力。组件以单 `.vue` 文件为主体对外发布，接入方通过 `props` 配置行为、通过 `events` 接收用户操作数据。
+在线 Word 编辑器（`WordEditorComponent`）是一款面向 Web 应用的富文本文档编辑组件，以 **Word 桌面端操作体验** 为设计目标，在标准富文本编辑能力之上，深度集成了**溯源追踪、关键词/实体高亮、多用户实时协作、段落智能管理**等业务扩展能力。
+
+组件通过 **Vite Library 模式**打包为独立 JS 文件对外发布，接入方只需引入编译产物，无需配置任何构建工具，也不受宿主项目技术框架限制（Vue / React / 原生 HTML 均可接入）。接入方通过 `props` 配置行为、通过 `events` 接收用户操作数据。
 
 ### 1.1 核心功能
 
@@ -102,7 +104,39 @@ flowchart TB
 | 富文本引擎 | Tiptap v2 | 编辑器扩展体系 |
 | 底层文档模型 | ProseMirror | 文档状态、事务、节点/标记 |
 | 协作后端协议 | Hocuspocus + Y.js（CRDT） | 多用户实时同步 |
-| 构建工具 | Vite | 开发服务器、生产打包 |
+| 构建工具 | Vite（Library 模式） | 开发服务器 + 打包为独立 JS |
+
+### 1.3 发布产物
+
+通过 `npm run build` 执行 Vite Library 模式打包，在 `dist/` 目录生成以下文件：
+
+| 文件 | 格式 | 适用场景 |
+| --- | --- | --- |
+| `word-editor.es.js` | ES Module | Vue 3 / React 等现代工程化项目（`import` 引入） |
+| `word-editor.umd.js` | UMD | 原生 HTML `<script>` 标签直接引入，或 CommonJS 项目 |
+| `word-editor.css` | CSS | 两种格式均需同步引入此样式文件 |
+
+**外部依赖（不打入产物）**：`vue`、`vue-router`（UMD 模式下宿主页面需自行提供 `Vue` 全局变量）。其余所有依赖（Tiptap、ProseMirror、Y.js 等）**全部内联打包**至 JS 文件，接入方无需单独安装。
+
+**接入示例（原生 HTML）**：
+```html
+<link  rel="stylesheet" href="word-editor.css" />
+<script src="https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js"></script>
+<script src="word-editor.umd.js"></script>
+<script>
+  const app = Vue.createApp({
+    template: `<WordEditorComponent :show-toolbar="true" />`,
+    components: { WordEditorComponent: WordEditor.WordEditorComponent }
+  })
+  app.mount('#app')
+</script>
+```
+
+**接入示例（Vue 3 工程项目）**：
+```javascript
+import { WordEditorComponent } from 'word-editor.es.js'
+import 'word-editor.css'
+```
 
 ---
 
